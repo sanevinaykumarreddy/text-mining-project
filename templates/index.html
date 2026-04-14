@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spam Email Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 1rem;
+            resize: vertical;
+            min-height: 150px;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.spam {
+            background: #fee;
+            border-left: 5px solid #e74c3c;
+        }
+
+        .result.ham {
+            background: #efe;
+            border-left: 5px solid #27ae60;
+        }
+
+        .result.error {
+            background: #fff3cd;
+            border-left: 5px solid #f39c12;
+        }
+
+        .result h3 {
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .result.spam h3 {
+            color: #e74c3c;
+        }
+
+        .result.ham h3 {
+            color: #27ae60;
+        }
+
+        .result.error h3 {
+            color: #f39c12;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .sample-emails {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .sample-emails h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .sample-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            margin: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s ease;
+        }
+
+        .sample-btn:hover {
+            background: #5a6268;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Spam Email Detection</h1>
+            <p>Advanced Machine Learning System Using Naive Bayes</p>
+        </div>
+        
+        <div class="content">
+            <form id="spamForm">
+                <div class="form-group">
+                    <label for="emailText">Enter Email Content:</label>
+                    <textarea 
+                        id="emailText" 
+                        name="email_text" 
+                        placeholder="Paste or type the email content here for spam analysis..."
+                        required
+                    ></textarea>
+                </div>
+                
+                <button type="submit" class="btn" id="analyzeBtn">
+                    Analyze Email
+                </button>
+            </form>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing email content...</p>
+            </div>
+            
+            <div class="result" id="result"></div>
+            
+            <div class="sample-emails">
+                <h3>Sample Emails for Testing:</h3>
+                <button class="sample-btn" onclick="loadSample('spam1')">Spam Example 1</button>
+                <button class="sample-btn" onclick="loadSample('spam2')">Spam Example 2</button>
+                <button class="sample-btn" onclick="loadSample('ham1')">Legitimate Email 1</button>
+                <button class="sample-btn" onclick="loadSample('ham2')">Legitimate Email 2</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sampleEmails = {
+            spam1: "Congratulations! You've won a $1,000,000 lottery prize. Click here to claim your prize now! This is a limited time offer, so act fast!",
+            spam2: "URGENT: Your account has been suspended. Please verify your information immediately by clicking this link. Failure to do so will result in permanent account closure.",
+            ham1: "Meeting reminder: Tomorrow at 10 AM in conference room B. Please confirm your attendance by replying to this email. Agenda attached.",
+            ham2: "Your monthly bank statement is now available for download. Please review your transactions and contact us if you have any questions."
+        };
+
+        function loadSample(sampleId) {
+            document.getElementById('emailText').value = sampleEmails[sampleId];
+        }
+
+        document.getElementById('spamForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const emailText = document.getElementById('emailText').value.trim();
+            if (!emailText) {
+                showResult('error', 'Please enter email content for analysis.');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('analyzeBtn').disabled = true;
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `email_text=${encodeURIComponent(emailText)}`
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult(data.prediction, data, emailText);
+                } else {
+                    showResult('error', data.error || 'An error occurred during analysis.');
+                }
+            } catch (error) {
+                showResult('error', 'Network error. Please try again.');
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        });
+
+        function showResult(type, data, originalText = '') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'result ' + type;
+            resultDiv.style.display = 'block';
+            
+            if (type === 'error') {
+                resultDiv.innerHTML = `
+                    <h3>Analysis Error</h3>
+                    <p>${data}</p>
+                `;
+            } else {
+                const predictionText = type.charAt(0).toUpperCase() + type.slice(1);
+                const confidence = parseFloat(data.confidence).toFixed(2);
+                const spamProb = parseFloat(data.spam_probability).toFixed(2);
+                const hamProb = parseFloat(data.ham_probability).toFixed(2);
+                
+                resultDiv.innerHTML = `
+                    <h3>${predictionText} Email Detected</h3>
+                    <p><strong>Confidence:</strong> ${confidence}%</p>
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-label">Spam Probability</div>
+                            <div class="stat-value">${spamProb}%</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Legitimate Probability</div>
+                            <div class="stat-value">${hamProb}%</div>
+                        </div>
+                    </div>
+                    <p style="margin-top: 15px; font-style: italic; color: #666;">
+                        Analyzed text: "${originalText.substring(0, 100)}${originalText.length > 100 ? '...' : ''}"
+                    </p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
